@@ -1425,23 +1425,10 @@ var PLANTILLAS_WHATSAPP = {
   },
   // ---- Recordatorios v2 (textos del cliente, 25-oct-2026)
   confirmacion_reserva_v2: {
-    texto: 'Hola, esperamos que te encuentres muy bien.
-
-En Amarë hemos reservado un espacio especial para ti.
-
-' +
-      '📌 {{1}}
-⏰ {{2}}
-📍 Servicio: {{3}}
-💲 Inversión: {{4}}
-
-' +
-      '📍 Encuentra nuestra ubicación en Waze como Amare Beauty Center o https://waze.com/ul/hd1u0knb3e
-
-' +
-      'Gracias por elegirnos y confiar en nuestro equipo.
-
-Amarë Beauty Center',
+    texto: 'Hola, esperamos que te encuentres muy bien.\n\nEn Amarë hemos reservado un espacio especial para ti.\n\n' +
+      '📌 {{1}}\n⏰ {{2}}\n📍 Servicio: {{3}}\n💲 Inversión: {{4}}\n\n' +
+      '📍 Encuentra nuestra ubicación en Waze como Amare Beauty Center o https://waze.com/ul/hd1u0knb3e\n\n' +
+      'Gracias por elegirnos y confiar en nuestro equipo.\n\nAmarë Beauty Center',
     ejemplo: ['Martes 3 de octubre', '9:00 a.m.', 'Nanoplastia', '₡40.000']
   },
   recordatorio_72h_v2: {
