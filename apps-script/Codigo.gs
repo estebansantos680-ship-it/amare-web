@@ -45,7 +45,7 @@ var CONFIG = {
   SENALES: 'LOCAL COLOR BLANCO a mano izquierda, contiguo a Minisuper AMD, antes del reductor de velocidad.',
   HORAS_INICIO: [9, 13, 15],   // horas de inicio que puede ofrecer la web (cada servicio dice cuáles, ver js/services-data.js)
   MAX_FOTOS: 4,                // fotos del cabello por reserva
-  WAZE: 'https://waze.com/ul?ll=9.9252005,-84.1987&navigate=yes',
+  WAZE: 'https://waze.com/ul/hd1u0knb3e',   // enlace corto (25-oct-2026)
   MAPS: 'https://maps.google.com/maps/search/Amare%20Beauty%20Center/@9.925200462341309,-84.19869995117188,17z',
   WHATSAPP: 'https://wa.me/50688073849',
   EMAILJS: {
@@ -76,6 +76,7 @@ var CONFIG = {
       // Nuevas (textos del cliente, 16-oct-2026)
       confirmacion_reserva: ['fecha_dia', 'hora', 'servicio', 'inversion'],
       // Versión 2 de los recordatorios (textos del cliente, 25-oct-2026, enlace corto de Waze)
+      confirmacion_reserva_v2: ['fecha_dia', 'hora', 'servicio', 'inversion'],
       recordatorio_72h_v2: [],
       recordatorio_24h_v2: ['hora'],
       recordatorio_72h: [],
@@ -87,8 +88,8 @@ var CONFIG = {
     },
     // Aviso → plantillas en orden de preferencia: se envía la primera que Meta tenga APROBADA.
     preferencia: {
-      confirmada: ['confirmacion_reserva', 'reserva_confirmada'],
-      actualizada: ['confirmacion_reserva', 'reserva_confirmada'],  // al mover la cita: mismo mensaje con la nueva fecha
+      confirmada: ['confirmacion_reserva_v2', 'confirmacion_reserva', 'reserva_confirmada'],
+      actualizada: ['confirmacion_reserva_v2', 'confirmacion_reserva', 'reserva_confirmada'],  // al mover la cita: mismo mensaje con la nueva fecha
       recordatorio3: ['recordatorio_72h_v2', 'recordatorio_72h', 'recordatorio_3_dias'],
       recordatorio1: ['recordatorio_24h_v2', 'recordatorio_24h', 'recordatorio_1_dia']
     },
@@ -96,6 +97,7 @@ var CONFIG = {
     // assets/wa/claro-*.jpg). La imagen se envía con cada mensaje; "imagen" queda para las que no tengan la suya.
     imagenes: {
       confirmacion_reserva: 'https://amarecr.com/assets/wa/crema-reserva.jpg',
+      confirmacion_reserva_v2: 'https://amarecr.com/assets/wa/crema-reserva.jpg',
       recordatorio_72h_v2: 'https://amarecr.com/assets/wa/crema-3-dias.jpg',
       recordatorio_24h_v2: 'https://amarecr.com/assets/wa/crema-manana.jpg',
       recordatorio_72h: 'https://amarecr.com/assets/wa/crema-3-dias.jpg',
@@ -1422,6 +1424,26 @@ var PLANTILLAS_WHATSAPP = {
     ejemplo: ['Martes 3 de octubre', '9:00 a.m.', 'Nanoplastia', '₡40.000']
   },
   // ---- Recordatorios v2 (textos del cliente, 25-oct-2026)
+  confirmacion_reserva_v2: {
+    texto: 'Hola, esperamos que te encuentres muy bien.
+
+En Amarë hemos reservado un espacio especial para ti.
+
+' +
+      '📌 {{1}}
+⏰ {{2}}
+📍 Servicio: {{3}}
+💲 Inversión: {{4}}
+
+' +
+      '📍 Encuentra nuestra ubicación en Waze como Amare Beauty Center o https://waze.com/ul/hd1u0knb3e
+
+' +
+      'Gracias por elegirnos y confiar en nuestro equipo.
+
+Amarë Beauty Center',
+    ejemplo: ['Martes 3 de octubre', '9:00 a.m.', 'Nanoplastia', '₡40.000']
+  },
   recordatorio_72h_v2: {
     texto: 'Buenas, esperamos que te encuentres muy bien.\n\nQueremos confirmar tu cita dentro de 3 días. ¿Nos confirmas tu asistencia, por favor?\n\n' +
       'Será un gusto recibirte en AMARË Beauty Center y brindarte una experiencia especial, con la atención y el cuidado que mereces.\n\n' +
