@@ -75,6 +75,9 @@ var CONFIG = {
     plantillas: {
       // Nuevas (textos del cliente, 16-oct-2026)
       confirmacion_reserva: ['fecha_dia', 'hora', 'servicio', 'inversion'],
+      // Versión 2 de los recordatorios (textos del cliente, 25-oct-2026, enlace corto de Waze)
+      recordatorio_72h_v2: [],
+      recordatorio_24h_v2: ['hora'],
       recordatorio_72h: [],
       recordatorio_24h: ['hora'],
       // Anteriores (aprobadas): se usan mientras Meta revisa las nuevas
@@ -86,13 +89,15 @@ var CONFIG = {
     preferencia: {
       confirmada: ['confirmacion_reserva', 'reserva_confirmada'],
       actualizada: ['confirmacion_reserva', 'reserva_confirmada'],  // al mover la cita: mismo mensaje con la nueva fecha
-      recordatorio3: ['recordatorio_72h', 'recordatorio_3_dias'],
-      recordatorio1: ['recordatorio_24h', 'recordatorio_1_dia']
+      recordatorio3: ['recordatorio_72h_v2', 'recordatorio_72h', 'recordatorio_3_dias'],
+      recordatorio1: ['recordatorio_24h_v2', 'recordatorio_24h', 'recordatorio_1_dia']
     },
     // Encabezado de cada plantilla: tarjeta crema con el logo y el título (tools/generar_whatsapp_headers.py →
     // assets/wa/claro-*.jpg). La imagen se envía con cada mensaje; "imagen" queda para las que no tengan la suya.
     imagenes: {
       confirmacion_reserva: 'https://amarecr.com/assets/wa/crema-reserva.jpg',
+      recordatorio_72h_v2: 'https://amarecr.com/assets/wa/crema-3-dias.jpg',
+      recordatorio_24h_v2: 'https://amarecr.com/assets/wa/crema-manana.jpg',
       recordatorio_72h: 'https://amarecr.com/assets/wa/crema-3-dias.jpg',
       recordatorio_24h: 'https://amarecr.com/assets/wa/crema-manana.jpg',
       reserva_confirmada: 'https://amarecr.com/assets/wa/crema-reserva.jpg',
@@ -1415,6 +1420,20 @@ var PLANTILLAS_WHATSAPP = {
       '📌 {{1}}\n⏰ {{2}}\n📍 Servicio: {{3}}\n💲 Inversión: {{4}}\n\n' +
       'Gracias por elegirnos y confiar en nuestro equipo.\n\nAmarë Beauty Center',
     ejemplo: ['Martes 3 de octubre', '9:00 a.m.', 'Nanoplastia', '₡40.000']
+  },
+  // ---- Recordatorios v2 (textos del cliente, 25-oct-2026)
+  recordatorio_72h_v2: {
+    texto: 'Buenas, esperamos que te encuentres muy bien.\n\nQueremos confirmar tu cita dentro de 3 días. ¿Nos confirmas tu asistencia, por favor?\n\n' +
+      'Será un gusto recibirte en AMARË Beauty Center y brindarte una experiencia especial, con la atención y el cuidado que mereces.\n\n' +
+      '📍 Encuentra nuestra ubicación en Waze como Amare Beauty Center o https://waze.com/ul/hd1u0knb3e\n\n' +
+      'Gracias por tu preferencia y por confiar en AMARË.\n\nUn espacio donde la belleza nace del amor por servir.',
+    ejemplo: []
+  },
+  recordatorio_24h_v2: {
+    texto: 'Buenas, esperamos que te encuentres muy bien.\n\nQueremos confirmar tu cita para mañana a las {{1}}. ¿Nos confirmas tu asistencia, por favor?\n\n' +
+      '📍 Encuentra nuestra ubicación en Waze como Amare Beauty Center o https://waze.com/ul/hd1u0knb3e\n\n' +
+      'Gracias por tu preferencia y por confiar en AMARË.',
+    ejemplo: ['9:00 a.m.']
   },
   recordatorio_72h: {
     texto: 'Buenas, esperamos que te encuentres muy bien.\n\nQueremos recordarte tu cita para dentro de 3 días.\n\n' +
