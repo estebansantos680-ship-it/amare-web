@@ -170,6 +170,9 @@
   table.citas .chip{ font-size:9px; padding:3px 6px; }
   .hoja.detalle{ max-width:820px; padding:0; }
   .hoja.detalle .card{ margin:0; border:0; }
+  .hora12{ display:flex; align-items:center; gap:4px; }
+  .hora12 select{ padding:9px 6px; font:inherit; border:1px solid var(--line); background:#fff; min-width:0; }
+  .hora12 .dos{ font-weight:600; }
   .cm-precio{ border:1px solid var(--line); background:var(--paper); padding:10px 12px; margin:0 0 10px; }
   .cm-precio .opciones{ display:flex; gap:14px; flex-wrap:wrap; margin:6px 0; }
   .cm-precio .opciones label{ display:flex; gap:6px; align-items:center; font-size:13px; text-transform:none; letter-spacing:0; color:var(--black); margin:0; }
@@ -271,6 +274,37 @@
   function sumarHoras(hhmm, hs){
     var t = Math.min(horas(hhmm)*60 + Math.round(hs*60), 23*60+45);
     return String(Math.floor(t/60)).padStart(2,'0') + ':' + String(t%60).padStart(2,'0');
+  }
+  /**
+   * Campo de hora con a.m./p.m. en cualquier computadora o celular (el <input type="time"> del navegador usa el formato
+   * de 24 h o de 12 h según la configuración del equipo). Guarda "HH:MM" (24 h) en un input oculto con ese id.
+   */
+  function campoHora(id, valor, alCambiar){
+    var p = String(valor || '09:00').split(':'), h = Number(p[0]) || 0, m = Number(p[1]) || 0;
+    var h12v = h % 12 || 12, pm = h >= 12, mins = [0, 15, 30, 45];
+    if (mins.indexOf(m) < 0) { mins.push(m); mins.sort(function(a, b){ return a - b; }); }
+    var opt = function(v, txt, sel){ return '<option value="' + v + '"' + (sel ? ' selected' : '') + '>' + txt + '</option>'; };
+    var horasOpt = [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(function(x){ return opt(x, x, x === h12v); }).join('');
+    return '<span class="hora12" data-id="' + id + '">' +
+      '<input type="hidden" id="' + id + '" value="' + String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + '"' + (alCambiar ? ' oninput="' + alCambiar + '"' : '') + '>' +
+      '<select class="h" aria-label="Hora" onchange="horaCambio(this)">' + horasOpt + '</select>' +
+      '<span class="dos">:</span>' +
+      '<select class="m" aria-label="Minutos" onchange="horaCambio(this)">' + mins.map(function(x){ return opt(x, String(x).padStart(2, '0'), x === m); }).join('') + '</select>' +
+      '<select class="ap" aria-label="a.m. o p.m." onchange="horaCambio(this)">' + opt('am', 'a.m.', !pm) + opt('pm', 'p.m.', pm) + '</select></span>';
+  }
+  function horaCambio(sel){
+    var c = sel.parentNode, h = Number(c.querySelector('.h').value) % 12, m = Number(c.querySelector('.m').value);
+    if (c.querySelector('.ap').value === 'pm') h += 12;
+    var oculto = document.getElementById(c.getAttribute('data-id'));
+    oculto.value = String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+    oculto.dispatchEvent(new Event('input'));
+  }
+  /** Cambia la hora mostrada en un campoHora (por ejemplo, la hora sugerida del servicio). */
+  function ponerHora(id, valor){
+    var oculto = document.getElementById(id); if (!oculto) return;
+    var c = oculto.parentNode, tmp = document.createElement('div');
+    tmp.innerHTML = campoHora(id, valor, oculto.getAttribute('oninput'));
+    c.parentNode.replaceChild(tmp.firstChild, c);
   }
   function nombreCorto(n){ return String(n||'').split(' ')[0]; }
   var tAviso;
@@ -860,8 +894,8 @@
     return '<div class="paso' + (visible ? '' : ' oculto') + '" id="f-' + r.id + '"><h4>' + titulo + '</h4><div class="agendar"><div>' +
       '<div class="campos">' +
         '<div><label>Fecha</label><input type="date" id="fe-' + r.id + '" value="' + fecha + '" oninput="pintarPrevia(\'' + r.id + '\')"></div>' +
-        '<div><label>Inicio</label><input type="time" id="hi-' + r.id + '" value="' + ini + '" step="900" oninput="pintarPrevia(\'' + r.id + '\')"></div>' +
-        '<div><label>Fin</label><input type="time" id="hf-' + r.id + '" value="' + fin + '" step="900" oninput="pintarPrevia(\'' + r.id + '\')"></div>' +
+        '<div><label>Inicio</label>' + campoHora('hi-' + r.id, ini, 'pintarPrevia(\'' + r.id + '\')') + '</div>' +
+        '<div><label>Fin</label>' + campoHora('hf-' + r.id, fin, 'pintarPrevia(\'' + r.id + '\')') + '</div>' +
       '</div><div id="cg-' + r.id + '">' + textoCarga(fecha) + '</div>' +
       (nuevo
         ? '<div class="acciones"><button class="btn" onclick="ajustar(\'' + r.id + '\')">Guardar horario</button></div>' +
@@ -1303,7 +1337,7 @@
           : '<div><label>Servicio</label><input id="cm-svc-txt" placeholder="Ej. Balayage"></div>') +
       '</div><div id="cm-precio"></div><div class="campos">' +
         '<div><label>Fecha</label><input type="date" id="cm-fecha" value="' + (fecha || hoy) + '" oninput="cmCarga()"></div>' +
-        '<div><label>Hora de inicio</label><input type="time" id="cm-hi" value="09:00" step="900"></div>' +
+        '<div><label>Hora de inicio</label>' + campoHora('cm-hi', '09:00') + '</div>' +
         '<div><label>Duración (horas)</label><input type="number" id="cm-dur" value="2" min="0.25" max="14" step="0.25"></div>' +
       '</div><div id="cm-carga"></div>' +
       '<div class="campos">' +
@@ -1392,7 +1426,7 @@
   function cmSvc(){
     var s = cmServicio();
     document.getElementById('cm-largo').innerHTML = s ? Object.keys(s.tiers).map(function(l){ return '<option>' + esc(l) + '</option>'; }).join('') : '<option value="">—</option>';
-    if (s && s.horas && s.horas.length) document.getElementById('cm-hi').value = String(s.horas[0]).padStart(2, '0') + ':00';
+    if (s && s.horas && s.horas.length) ponerHora('cm-hi', String(s.horas[0]).padStart(2, '0') + ':00');
     cmLargo();
     cmPrecioUI();
   }
@@ -1444,8 +1478,8 @@
         '<div id="bq-hasta-c"><label>Hasta <small>(opcional)</small></label><input type="date" id="bq-hasta"></div>' +
       '</div>' +
       '<div class="campos" id="bq-horas" style="display:none">' +
-        '<div><label>Desde</label><input type="time" id="bq-hi" value="09:00" step="900"></div>' +
-        '<div><label>Hasta</label><input type="time" id="bq-hf" value="12:00" step="900"></div>' +
+        '<div><label>Desde</label>' + campoHora('bq-hi', '09:00') + '</div>' +
+        '<div><label>Hasta</label>' + campoHora('bq-hf', '12:00') + '</div>' +
       '</div>' +
       '<label>Motivo <small>(opcional, solo lo ves tú)</small></label><input id="bq-motivo" style="width:100%" placeholder="Ej. Vacaciones">' +
       '<div class="acciones"><button class="btn" onclick="crearBloqueoPanel()">Bloquear</button><button class="btn sec" onclick="cerrarModal()">Cancelar</button></div>';
