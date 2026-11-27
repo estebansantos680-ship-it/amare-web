@@ -57,7 +57,8 @@ En cada template: To Email `{{correo}}`, From Name `Amarë Beauty Center`, Reply
 - **Espacio bloqueado** (panel → Bloquear): evento gris "Espacio bloqueado…" en Calendar, por horas o días completos.
   Cierra en la web las franjas que toca, sin avisos a nadie. Se quita desde la Agenda.
 - Cupo por FRANJA: mañana (00:00–11:59) y tarde (12:00–23:59) se llenan por separado al llegar a
-  `TOPE_DIA` citas (4) o `LIMITE_HORAS_DIA` horas (6) dentro de cada una (editables en el panel: Agenda → Ajustes).
+  `TOPE_DIA` citas (4) o `LIMITE_HORAS_DIA` horas (6) dentro de cada una (editables en el panel: Agenda → Ajustes,
+  sin tope de 12 h: las horas se suman entre todas las citas, también las simultáneas de distintas personas).
   Cuentan todos los eventos con hora de Google Calendar y las reservas web sin hora (ubicadas a las 9:00 o 13:00
   con su duración estimada). Una cita que cruza las 12:00 cuenta como cita en ambas y sus horas se reparten.
   El día completo se cierra solo si las dos franjas están cerradas.

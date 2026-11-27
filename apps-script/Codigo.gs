@@ -803,8 +803,10 @@ function bloquearDia(fecha, modo, franja) {
 function guardarAjustes(limiteHoras, tope) {
   exigirAdmin_();
   limiteHoras = Number(limiteHoras); tope = Number(tope);
-  if (!(limiteHoras > 0 && limiteHoras <= 12)) throw new Error('Las horas por franja deben estar entre 1 y 12.');
-  if (!(tope >= 1 && tope <= 50)) throw new Error('Las citas por franja deben estar entre 1 y 50.');
+  // Sin tope de 12 h: las horas se suman entre todas las citas de la franja, también las que van al mismo tiempo
+  // con distintas personas (varias estilistas = más de 12 h en una mañana). 999 solo frena errores de tecleo.
+  if (!(limiteHoras > 0 && limiteHoras <= 999)) throw new Error('Las horas por franja deben ser un número mayor que 0.');
+  if (!(tope >= 1 && tope <= 999)) throw new Error('Las citas por franja deben ser un número mayor que 0.');
   PropertiesService.getScriptProperties().setProperties({ LIMITE_HORAS_DIA: String(limiteHoras), TOPE_DIA: String(Math.round(tope)) });
   return ajustes_();
 }
