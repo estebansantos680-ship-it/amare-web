@@ -508,7 +508,7 @@
   }
   /**
    * Precio de la cita para la Agenda y "Ver reserva". Si se agendó desde el panel con precio especial o descuento,
-   * también el precio establecido (de lista): sale de la nota que crearCitaManual guarda en el historial.
+   * también el precio estándar (de lista): sale de la nota que crearCitaManual guarda en el historial.
    */
   function precioDetalle(r){
     var p = precioTabla(r);
@@ -516,7 +516,7 @@
     var m = String(r.historial || '').match(/(precio especial ₡[\d.]+|descuento (?:[\d.,]+ %|₡[\d.]+))(?: \(lista ([^)]+)\))?/);
     if (!m) return '<b>' + p + '</b>';
     var tipo = /^precio especial/.test(m[1]) ? 'precio especial' : m[1];
-    return '<b>' + p + '</b> · ' + esc(tipo) + (m[2] ? '<br>Precio establecido: ' + esc(m[2]) : '');
+    return '<b>' + p + '</b> · ' + esc(tipo) + (m[2] ? '<br>Precio estándar: ' + esc(m[2]) : '');
   }
   var NOMBRE_ESTADO = { requiere_aprobacion: 'Requiere aprobación', pago_por_validar: 'Pago por validar', pago_aprobado: 'Pago aprobado',
     dia_saturado: 'Día saturado', cita_agendada: 'En calendario', cita_confirmada: 'Confirmada', pago_rechazado: 'Pago rechazado',
