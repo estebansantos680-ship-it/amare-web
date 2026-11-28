@@ -506,6 +506,18 @@
     if (!a && !b) return '';
     return !b || a === b ? colones(a || b) : colones(a) + ' – ' + colones(b);
   }
+  /**
+   * Precio de la cita para la Agenda y "Ver reserva". Si se agendó desde el panel con precio especial o descuento,
+   * también el precio establecido (de lista): sale de la nota que crearCitaManual guarda en el historial.
+   */
+  function precioDetalle(r){
+    var p = precioTabla(r);
+    if (!p) return 'Sin precio registrado';
+    var m = String(r.historial || '').match(/(precio especial ₡[\d.]+|descuento (?:[\d.,]+ %|₡[\d.]+))(?: \(lista ([^)]+)\))?/);
+    if (!m) return '<b>' + p + '</b>';
+    var tipo = /^precio especial/.test(m[1]) ? 'precio especial' : m[1];
+    return '<b>' + p + '</b> · ' + esc(tipo) + (m[2] ? '<br>Precio establecido: ' + esc(m[2]) : '');
+  }
   var NOMBRE_ESTADO = { requiere_aprobacion: 'Requiere aprobación', pago_por_validar: 'Pago por validar', pago_aprobado: 'Pago aprobado',
     dia_saturado: 'Día saturado', cita_agendada: 'En calendario', cita_confirmada: 'Confirmada', pago_rechazado: 'Pago rechazado',
     cancelada: 'Cancelada', completada: 'Completada', no_asistio: 'No asistió' };
@@ -772,8 +784,9 @@
     if (r) {
       h = chipEstado(r.estado) + '<h3>' + esc(r.nombre) + '</h3>' +
         '<div class="fila"><span>Cuándo</span>' + fechaLarga(e.fecha) + ' · ' + h12(e.ini) + '–' + h12(e.fin) + '</div>' +
-        '<div class="fila"><span>Servicio</span>' + esc(r.servicio) + ' · ' + esc(r.categoria) + ' · largo ' + esc(r.largo) + '</div>' +
+        '<div class="fila"><span>Servicio</span>' + esc(r.servicio) + (r.categoria ? ' · ' + esc(r.categoria) : '') + (r.largo ? ' · largo ' + esc(r.largo) : '') + '</div>' +
         '<div class="fila"><span>Depósito</span>' + (Number(r.deposito)>0 ? colones(r.deposito) : 'No requiere') + '</div>' +
+        '<div class="fila"><span>Precio</span>' + precioDetalle(r) + '</div>' +
         (r.comentarios ? '<div class="fila"><span>Comentarios</span>' + esc(r.comentarios) + '</div>' : '') +
         '<div class="acciones">' +
           (r.estado === 'cita_agendada' ? '<button class="btn ok" onclick="cerrarModal();confirmar(\'' + r.id + '\')">Confirmar y enviar correo</button>' : '') +
@@ -918,6 +931,7 @@
         '<div><span>Fecha solicitada</span>' + fechaLarga(r.fecha_solicitada) + ' · ' + (r.hora_solicitada ? h12(r.hora_solicitada) : esc(r.franja)) + '</div>' +
         ((r.estado==='cita_confirmada' || r.estado==='cita_agendada' || ((r.estado==='completada' || r.estado==='no_asistio') && r.fecha_cita)) ? '<div><span>En calendario</span>' + fechaLarga(r.fecha_cita) + ' · ' + h12(r.hora_inicio) + '–' + h12(r.hora_fin) + '</div>' : '') +
         '<div><span>Depósito</span>' + (Number(r.deposito)>0 ? colones(r.deposito) : 'No requiere') + '</div>' +
+        '<div><span>Precio</span>' + precioDetalle(r) + '</div>' +
         (r.descripcion_sinpe ? '<div><span>Descripción esperada SINPE</span>' + esc(r.descripcion_sinpe) + '</div>' : '') +
         '<div><span>Celular</span><a class="link" href="https://wa.me/' + String(r.celular).replace(/\D/g,'') + '" target="_blank">' + esc(r.celular) + '</a></div>' +
         '<div><span>Correo</span>' + esc(r.correo || '—') + '</div>' +
@@ -1333,9 +1347,14 @@
     document.getElementById('hoja').innerHTML = '<span class="chip">Agregar cita manual</span><h3>Nueva cita</h3>' +
       '<div class="campos" style="margin-top:12px">' +
         (hayCat
-          ? '<div><label>Categoría</label><select id="cm-cat" onchange="cmCat()"><option value="">Elige…</option>' + opcionesCat().map(function(c){ return '<option>' + esc(c) + '</option>'; }).join('') + '</select></div>' +
-            '<div><label>Servicio</label><select id="cm-svc" onchange="cmSvc()"><option value="">Elige la categoría</option></select></div>' +
-            '<div><label>Largo</label><select id="cm-largo" onchange="cmLargo()"><option value="">—</option></select></div>'
+          ? '<div><label>Categoría</label><select id="cm-cat" onchange="cmCat()"><option value="">Elige…</option>' + opcionesCat().map(function(c){ return '<option>' + esc(c) + '</option>'; }).join('') +
+              '<option value="Otros">Otros (escribir el servicio)</option></select></div>' +
+            '<div id="cm-w-svc"><label>Servicio</label><select id="cm-svc" onchange="cmSvc()"><option value="">Elige la categoría</option></select></div>' +
+            '<div id="cm-w-largo"><label>Largo</label><select id="cm-largo" onchange="cmLargo()"><option value="">—</option></select></div>' +
+            // "Otros": solo en citas manuales. Cuenta en las horas y citas de la franja (Ajustes) como cualquier cita
+            // del calendario, pero ninguna regla de la matriz usa esta categoría, así que no activa reglas por categoría.
+            '<div id="cm-w-txt" style="display:none"><label>Servicio <small>(así sale en el WhatsApp)</small></label><input id="cm-svc-txt" maxlength="120" placeholder="Ej. Maquillaje social">' +
+              '<p class="nota">Cuenta en las horas y citas del día, pero no en la matriz de reglas por categoría. Pon la duración y el precio especial.</p></div>'
           : '<div><label>Servicio</label><input id="cm-svc-txt" placeholder="Ej. Balayage"></div>') +
       '</div><div id="cm-precio"></div><div class="campos">' +
         '<div><label>Fecha</label><input type="date" id="cm-fecha" value="' + (fecha || hoy) + '" oninput="cmCarga()"></div>' +
@@ -1420,10 +1439,15 @@
     return catalogo().filter(function(x){ return x.categoria === cat.value; })[Number(svc.value)] || null;
   }
   function cmCat(){
-    var cat = document.getElementById('cm-cat').value;
+    var cat = document.getElementById('cm-cat').value, otros = cat === 'Otros';
+    document.getElementById('cm-w-svc').style.display = otros ? 'none' : '';
+    document.getElementById('cm-w-largo').style.display = otros ? 'none' : '';
+    document.getElementById('cm-w-txt').style.display = otros ? '' : 'none';
     var lista = catalogo().filter(function(x){ return x.categoria === cat; });
     document.getElementById('cm-svc').innerHTML = '<option value="">Elige…</option>' + lista.map(function(x, i){ return '<option value="' + i + '">' + esc(x.servicio) + '</option>'; }).join('');
     document.getElementById('cm-largo').innerHTML = '<option value="">—</option>';
+    cmPrecioUI();   // sin servicio del catálogo: precio especial
+    if (otros) document.getElementById('cm-svc-txt').focus();
   }
   function cmSvc(){
     var s = cmServicio();
@@ -1445,8 +1469,9 @@
   function crearManual(){
     var v = function(id){ var el = document.getElementById(id); return el ? el.value.trim() : ''; };
     var s = cmServicio(), largo = v('cm-largo'), t = s && s.tiers[largo];
+    var otros = v('cm-cat') === 'Otros';
     var servicio = s ? s.servicio : v('cm-svc-txt');
-    if (!servicio) return aviso('Elige el servicio.', true);
+    if (!servicio) return aviso(otros ? 'Escribe el servicio.' : 'Elige el servicio.', true);
     var f = v('cm-fecha'), hi = v('cm-hi'), dur = Number(v('cm-dur'));
     if (!f || !hi) return aviso('Completa la fecha y la hora de inicio.', true);
     if (!(dur > 0)) return aviso('La duración debe ser mayor que cero.', true);
@@ -1455,7 +1480,7 @@
     var precio = cmPrecioFinal();
     if (precio.error) return aviso(precio.error, true);
     var datos = {
-      categoria: s ? s.categoria : '', servicio: servicio, codigo: s ? s.codigo : '', largo: t ? largo : '',
+      categoria: s ? s.categoria : (otros ? 'Otros' : ''), servicio: servicio, codigo: s ? s.codigo : '', largo: t ? largo : '',
       precio_min: precio.rango[0], precio_max: precio.rango[1], precio_nota: precio.nota, dur_min_h: t ? t.durMin : dur, dur_max_h: dur,
       nombre: v('cm-nombre'), celular: v('cm-cel'), correo: correo, comentarios: v('cm-notas'),
       fecha: f, horaInicio: hi, horaFin: sumarHoras(hi, dur),
