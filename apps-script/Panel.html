@@ -1347,14 +1347,13 @@
     document.getElementById('hoja').innerHTML = '<span class="chip">Agregar cita manual</span><h3>Nueva cita</h3>' +
       '<div class="campos" style="margin-top:12px">' +
         (hayCat
-          ? '<div><label>Categoría</label><select id="cm-cat" onchange="cmCat()"><option value="">Elige…</option>' + opcionesCat().map(function(c){ return '<option>' + esc(c) + '</option>'; }).join('') +
-              '<option value="Otros">Otros (escribir el servicio)</option></select></div>' +
+          ? '<div><label>Categoría</label><select id="cm-cat" onchange="cmCat()"><option value="">Elige…</option>' + opcionesCat().map(function(c){ return '<option>' + esc(c) + '</option>'; }).join('') + '</select></div>' +
             '<div id="cm-w-svc"><label>Servicio</label><select id="cm-svc" onchange="cmSvc()"><option value="">Elige la categoría</option></select></div>' +
             '<div id="cm-w-largo"><label>Largo</label><select id="cm-largo" onchange="cmLargo()"><option value="">—</option></select></div>' +
-            // "Otros": solo en citas manuales. Cuenta en las horas y citas de la franja (Ajustes) como cualquier cita
-            // del calendario, pero ninguna regla de la matriz usa esta categoría, así que no activa reglas por categoría.
-            '<div id="cm-w-txt" style="display:none"><label>Servicio <small>(así sale en el WhatsApp)</small></label><input id="cm-svc-txt" maxlength="120" placeholder="Ej. Maquillaje social">' +
-              '<p class="nota">Cuenta en las horas y citas del día, pero no en la matriz de reglas por categoría. Pon la duración y el precio especial.</p></div>'
+            // Servicio "Otro" (solo citas manuales): se escribe a mano pero la cita queda en la categoría elegida, así que
+            // cuenta en la matriz de reglas de esa categoría y en las horas y citas de la franja como cualquier cita.
+            '<div id="cm-w-txt" style="display:none"><label>Servicio <small>(así sale en el WhatsApp)</small></label><input id="cm-svc-txt" maxlength="120" placeholder="Ej. Retoque de raíz + baño de brillo">' +
+              '<p class="nota" id="cm-txt-nota"></p></div>'
           : '<div><label>Servicio</label><input id="cm-svc-txt" placeholder="Ej. Balayage"></div>') +
       '</div><div id="cm-precio"></div><div class="campos">' +
         '<div><label>Fecha</label><input type="date" id="cm-fecha" value="' + (fecha || hoy) + '" oninput="cmCarga()"></div>' +
@@ -1439,17 +1438,28 @@
     return catalogo().filter(function(x){ return x.categoria === cat.value; })[Number(svc.value)] || null;
   }
   function cmCat(){
-    var cat = document.getElementById('cm-cat').value, otros = cat === 'Otros';
-    document.getElementById('cm-w-svc').style.display = otros ? 'none' : '';
-    document.getElementById('cm-w-largo').style.display = otros ? 'none' : '';
-    document.getElementById('cm-w-txt').style.display = otros ? '' : 'none';
+    var cat = document.getElementById('cm-cat').value;
     var lista = catalogo().filter(function(x){ return x.categoria === cat; });
-    document.getElementById('cm-svc').innerHTML = '<option value="">Elige…</option>' + lista.map(function(x, i){ return '<option value="' + i + '">' + esc(x.servicio) + '</option>'; }).join('');
+    document.getElementById('cm-svc').innerHTML = '<option value="">Elige…</option>' + lista.map(function(x, i){ return '<option value="' + i + '">' + esc(x.servicio) + '</option>'; }).join('') +
+      (cat ? '<option value="otro">Otro (escribir el servicio)</option>' : '');
     document.getElementById('cm-largo').innerHTML = '<option value="">—</option>';
-    cmPrecioUI();   // sin servicio del catálogo: precio especial
-    if (otros) document.getElementById('cm-svc-txt').focus();
+    cmOtro();
+    cmPrecioUI();
+  }
+  /** Servicio "Otro": oculta Largo y pide el nombre del servicio; la cita queda en la categoría elegida. */
+  function cmOtro(){
+    var otro = document.getElementById('cm-svc').value === 'otro';
+    document.getElementById('cm-w-largo').style.display = otro ? 'none' : '';
+    document.getElementById('cm-w-txt').style.display = otro ? '' : 'none';
+    if (otro) {
+      document.getElementById('cm-txt-nota').innerHTML = 'Cuenta como <b>' + esc(document.getElementById('cm-cat').value) +
+        '</b> en las reglas operativas y en las horas y citas del día. Pon la duración y el precio especial.';
+      document.getElementById('cm-svc-txt').focus();
+    }
+    return otro;
   }
   function cmSvc(){
+    cmOtro();
     var s = cmServicio();
     document.getElementById('cm-largo').innerHTML = s ? Object.keys(s.tiers).map(function(l){ return '<option>' + esc(l) + '</option>'; }).join('') : '<option value="">—</option>';
     if (s && s.horas && s.horas.length) ponerHora('cm-hi', String(s.horas[0]).padStart(2, '0') + ':00');
@@ -1469,9 +1479,9 @@
   function crearManual(){
     var v = function(id){ var el = document.getElementById(id); return el ? el.value.trim() : ''; };
     var s = cmServicio(), largo = v('cm-largo'), t = s && s.tiers[largo];
-    var otros = v('cm-cat') === 'Otros';
+    var otro = v('cm-svc') === 'otro';
     var servicio = s ? s.servicio : v('cm-svc-txt');
-    if (!servicio) return aviso(otros ? 'Escribe el servicio.' : 'Elige el servicio.', true);
+    if (!servicio) return aviso(otro ? 'Escribe el servicio.' : 'Elige el servicio.', true);
     var f = v('cm-fecha'), hi = v('cm-hi'), dur = Number(v('cm-dur'));
     if (!f || !hi) return aviso('Completa la fecha y la hora de inicio.', true);
     if (!(dur > 0)) return aviso('La duración debe ser mayor que cero.', true);
@@ -1480,7 +1490,7 @@
     var precio = cmPrecioFinal();
     if (precio.error) return aviso(precio.error, true);
     var datos = {
-      categoria: s ? s.categoria : (otros ? 'Otros' : ''), servicio: servicio, codigo: s ? s.codigo : '', largo: t ? largo : '',
+      categoria: s ? s.categoria : (otro ? v('cm-cat') : ''), servicio: servicio, codigo: s ? s.codigo : '', largo: t ? largo : '',
       precio_min: precio.rango[0], precio_max: precio.rango[1], precio_nota: precio.nota, dur_min_h: t ? t.durMin : dur, dur_max_h: dur,
       nombre: v('cm-nombre'), celular: v('cm-cel'), correo: correo, comentarios: v('cm-notas'),
       fecha: f, horaInicio: hi, horaFin: sumarHoras(hi, dur),
