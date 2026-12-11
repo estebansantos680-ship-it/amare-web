@@ -1021,8 +1021,7 @@
     var cuando = r.fecha_cita ? fechaLarga(r.fecha_cita) + ' a las ' + h12(r.hora_inicio) : fechaLarga(r.fecha_solicitada) + (r.hora_solicitada ? ' a las ' + h12(r.hora_solicitada) : '');
     if (r.estado === 'requiere_aprobacion') return '¡Hola ' + nombre + '! Te escribimos de Amarë Beauty Center por tu reserva de ' + r.servicio + ' para el ' + cuando + '.';
     if (r.estado === 'cita_confirmada') return '¡Hola ' + nombre + '! Tu cita de ' + r.servicio + ' en Amarë Beauty Center está confirmada para el ' + cuando +
-      '. Te esperamos en Calle 42, San José, Santa Ana (LOCAL COLOR BLANCO a mano izquierda, contiguo a Minisuper AMD).' +
-      (DATOS.rutaTemporal ? '\n\n🚧 ' + DATOS.rutaTemporal : '');
+      '. Te esperamos en Calle 42, San José, Santa Ana (LOCAL COLOR BLANCO a mano izquierda, contiguo a Minisuper AMD).';
     return '¡Hola ' + nombre + '! Te escribimos de Amarë Beauty Center.';
   }
   function botonWhatsApp(r, clase){

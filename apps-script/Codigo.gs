@@ -46,11 +46,6 @@ var CONFIG = {
   HORAS_INICIO: [9, 13, 15],   // horas de inicio que puede ofrecer la web (cada servicio dice cuáles, ver js/services-data.js)
   MAX_FOTOS: 4,                // fotos del cabello por reserva
   WAZE: 'https://waze.com/ul/hd1u0knb3e',   // enlace corto (25-oct-2026)
-  // Calle de acceso cerrada (11-dic-2026): los avisos mandan primero a la Iglesia de Cebadilla. Cuando la abran, poner la
-  // propiedad del script RUTA_TEMPORAL = no → vuelven solos los textos normales (no hace falta volver a publicar).
-  RUTA_TEMPORAL: 'Cambio temporal de ruta: la calle de acceso se encuentra cerrada temporalmente. Le recomendamos dirigirse primero hacia la ' +
-    'Iglesia de Cebadilla (C/ Cebadilla, Piedades, Santa Ana), en Waze: https://waze.com/ul/hd1u07yrx5 ' +
-    'Una vez allí, continúe hacia Amarë Beauty Center: https://waze.com/ul/hd1u0knb3e',
   MAPS: 'https://maps.google.com/maps/search/Amare%20Beauty%20Center/@9.925200462341309,-84.19869995117188,17z',
   WHATSAPP: 'https://wa.me/50688073849',
   EMAILJS: {
@@ -914,7 +909,7 @@ function panelDatos() {
   return {
     reservas: reservas, activos: ESTADOS_ACTIVOS, ajustes: ajustes_(), modos: modosDias_(), inicios: { manana: CONFIG.HORA_MANANA[0], tarde: CONFIG.HORA_TARDE[0] },
     corte: CONFIG.CORTE_FRANJA, horasInicio: CONFIG.HORAS_INICIO,
-    horasSinDuracion: CONFIG.HORAS_SIN_DURACION, whatsappApi: whatsappListo_(), rutaTemporal: rutaTemporal_(),
+    horasSinDuracion: CONFIG.HORAS_SIN_DURACION, whatsappApi: whatsappListo_(),
     hoy: Utilities.formatDate(hoy, CONFIG.ZONA, 'yyyy-MM-dd'),
     agenda: agenda_(desde, hasta, todas), agendaDesde: desde, agendaHasta: hasta
   };
@@ -1370,9 +1365,12 @@ function plantillaAprobada_(lista) {
   for (var i = 0; i < lista.length; i++) if (aprobadas.indexOf(lista[i]) >= 0) return lista[i];
   return null;
 }
-/** Texto del cambio temporal de ruta, o '' cuando la calle ya abrió (propiedad RUTA_TEMPORAL = no). */
+/**
+ * ¿Sigue cerrada la calle de acceso (11-dic-2026)? Mientras tanto los WhatsApp usan las plantillas *_ruta (Iglesia de
+ * Cebadilla). Cuando abra: propiedad del script RUTA_TEMPORAL = no → vuelven solas las plantillas v2, sin publicar.
+ */
 function rutaTemporal_() {
-  return String(PropertiesService.getScriptProperties().getProperty('RUTA_TEMPORAL') || '').toLowerCase() === 'no' ? '' : CONFIG.RUTA_TEMPORAL;
+  return String(PropertiesService.getScriptProperties().getProperty('RUTA_TEMPORAL') || '').toLowerCase() !== 'no';
 }
 function plantillasAprobadas_() {
   var cache = CacheService.getScriptCache(), guardado = cache.get('wa_aprobadas');
@@ -1614,7 +1612,7 @@ function parametrosCorreo_(r) {
     deposito: Number(r.deposito) > 0 ? colones_(r.deposito) + ' (se descuenta del total)' : 'No requiere',
     comentarios: r.comentarios || '—',
     direccion: CONFIG.DIRECCION,
-    senales: CONFIG.SENALES + (rutaTemporal_() ? ' ' + rutaTemporal_() : ''),
+    senales: CONFIG.SENALES,
     waze: CONFIG.WAZE,
     maps: CONFIG.MAPS,
     whatsapp: CONFIG.WHATSAPP,
@@ -1628,7 +1626,7 @@ function parametrosCorreo_(r) {
       '&text=' + encodeURIComponent(r.servicio + ' · Amarë Beauty Center') +
       '&dates=' + fmt(fechaHora_(r.fecha_cita, r.hora_inicio)) + '/' + fmt(fechaHora_(r.fecha_cita, r.hora_fin)) +
       '&location=' + encodeURIComponent(CONFIG.DIRECCION) +
-      '&details=' + encodeURIComponent('Su cita en Amarë Beauty Center. ' + p.senales);
+      '&details=' + encodeURIComponent('Su cita en Amarë Beauty Center. ' + CONFIG.SENALES);
   }
   return p;
 }
