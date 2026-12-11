@@ -46,6 +46,11 @@ var CONFIG = {
   HORAS_INICIO: [9, 13, 15],   // horas de inicio que puede ofrecer la web (cada servicio dice cuáles, ver js/services-data.js)
   MAX_FOTOS: 4,                // fotos del cabello por reserva
   WAZE: 'https://waze.com/ul/hd1u0knb3e',   // enlace corto (25-oct-2026)
+  // Calle de acceso cerrada (11-dic-2026): los avisos mandan primero a la Iglesia de Cebadilla. Cuando la abran, poner la
+  // propiedad del script RUTA_TEMPORAL = no → vuelven solos los textos normales (no hace falta volver a publicar).
+  RUTA_TEMPORAL: 'Cambio temporal de ruta: la calle de acceso se encuentra cerrada temporalmente. Le recomendamos dirigirse primero hacia la ' +
+    'Iglesia de Cebadilla (C/ Cebadilla, Piedades, Santa Ana), en Waze: https://waze.com/ul/hd1u07yrx5 ' +
+    'Una vez allí, continúe hacia Amarë Beauty Center: https://waze.com/ul/hd1u0knb3e',
   MAPS: 'https://maps.google.com/maps/search/Amare%20Beauty%20Center/@9.925200462341309,-84.19869995117188,17z',
   WHATSAPP: 'https://wa.me/50688073849',
   EMAILJS: {
@@ -73,6 +78,10 @@ var CONFIG = {
     // plantilla → orden de las variables {{1}}, {{2}}… (deben coincidir con las plantillas aprobadas en Meta)
     // Solo las plantillas creadas y aprobadas en Meta (crearPlantillasWhatsApp). Las demás no se envían por WhatsApp.
     plantillas: {
+      // Con el cambio temporal de ruta (textos del cliente, 11-dic-2026). Solo se usan con la ruta temporal activa.
+      confirmacion_reserva_ruta: ['fecha_dia', 'hora', 'servicio', 'inversion'],
+      recordatorio_72h_ruta: [],
+      recordatorio_24h_ruta: ['hora'],
       // Nuevas (textos del cliente, 16-oct-2026)
       confirmacion_reserva: ['fecha_dia', 'hora', 'servicio', 'inversion'],
       // Versión 2 de los recordatorios (textos del cliente, 25-oct-2026, enlace corto de Waze)
@@ -88,14 +97,17 @@ var CONFIG = {
     },
     // Aviso → plantillas en orden de preferencia: se envía la primera que Meta tenga APROBADA.
     preferencia: {
-      confirmada: ['confirmacion_reserva_v2', 'confirmacion_reserva', 'reserva_confirmada'],
-      actualizada: ['confirmacion_reserva_v2', 'confirmacion_reserva', 'reserva_confirmada'],  // al mover la cita: mismo mensaje con la nueva fecha
-      recordatorio3: ['recordatorio_72h_v2', 'recordatorio_72h', 'recordatorio_3_dias'],
-      recordatorio1: ['recordatorio_24h_v2', 'recordatorio_24h', 'recordatorio_1_dia']
+      confirmada: ['confirmacion_reserva_ruta', 'confirmacion_reserva_v2', 'confirmacion_reserva', 'reserva_confirmada'],
+      actualizada: ['confirmacion_reserva_ruta', 'confirmacion_reserva_v2', 'confirmacion_reserva', 'reserva_confirmada'],  // al mover la cita: mismo mensaje con la nueva fecha
+      recordatorio3: ['recordatorio_72h_ruta', 'recordatorio_72h_v2', 'recordatorio_72h', 'recordatorio_3_dias'],
+      recordatorio1: ['recordatorio_24h_ruta', 'recordatorio_24h_v2', 'recordatorio_24h', 'recordatorio_1_dia']
     },
     // Encabezado de cada plantilla: tarjeta crema con el logo y el título (tools/generar_whatsapp_headers.py →
     // assets/wa/claro-*.jpg). La imagen se envía con cada mensaje; "imagen" queda para las que no tengan la suya.
     imagenes: {
+      confirmacion_reserva_ruta: 'https://amarecr.com/assets/wa/crema-reserva.jpg',
+      recordatorio_72h_ruta: 'https://amarecr.com/assets/wa/crema-3-dias.jpg',
+      recordatorio_24h_ruta: 'https://amarecr.com/assets/wa/crema-manana.jpg',
       confirmacion_reserva: 'https://amarecr.com/assets/wa/crema-reserva.jpg',
       confirmacion_reserva_v2: 'https://amarecr.com/assets/wa/crema-reserva.jpg',
       recordatorio_72h_v2: 'https://amarecr.com/assets/wa/crema-3-dias.jpg',
@@ -902,7 +914,7 @@ function panelDatos() {
   return {
     reservas: reservas, activos: ESTADOS_ACTIVOS, ajustes: ajustes_(), modos: modosDias_(), inicios: { manana: CONFIG.HORA_MANANA[0], tarde: CONFIG.HORA_TARDE[0] },
     corte: CONFIG.CORTE_FRANJA, horasInicio: CONFIG.HORAS_INICIO,
-    horasSinDuracion: CONFIG.HORAS_SIN_DURACION, whatsappApi: whatsappListo_(),
+    horasSinDuracion: CONFIG.HORAS_SIN_DURACION, whatsappApi: whatsappListo_(), rutaTemporal: rutaTemporal_(),
     hoy: Utilities.formatDate(hoy, CONFIG.ZONA, 'yyyy-MM-dd'),
     agenda: agenda_(desde, hasta, todas), agendaDesde: desde, agendaHasta: hasta
   };
@@ -1352,10 +1364,15 @@ function solicitudWhatsApp_(plantilla, r) {
  */
 function plantillaAprobada_(lista) {
   if (!lista || !lista.length) return null;
+  if (!rutaTemporal_()) lista = lista.filter(function (n) { return !/_ruta$/.test(n); });
   var aprobadas = plantillasAprobadas_();
   if (!aprobadas) return lista[lista.length - 1];  // no se pudo consultar: la anterior (ya aprobada)
   for (var i = 0; i < lista.length; i++) if (aprobadas.indexOf(lista[i]) >= 0) return lista[i];
   return null;
+}
+/** Texto del cambio temporal de ruta, o '' cuando la calle ya abrió (propiedad RUTA_TEMPORAL = no). */
+function rutaTemporal_() {
+  return String(PropertiesService.getScriptProperties().getProperty('RUTA_TEMPORAL') || '').toLowerCase() === 'no' ? '' : CONFIG.RUTA_TEMPORAL;
 }
 function plantillasAprobadas_() {
   var cache = CacheService.getScriptCache(), guardado = cache.get('wa_aprobadas');
@@ -1417,7 +1434,28 @@ function configurarWhatsApp() {
 }
 
 // Textos aprobados por el cliente (oct-2026). {{n}} = variables en el orden de CONFIG.WHATSAPP_API.plantillas.
+var AVISO_RUTA_ = '🚧 ¡Importante! Cambio temporal de ruta para llegar a AMARË Beauty Center 🤍\n\n' +
+  'Les informamos que la calle de acceso se encuentra cerrada temporalmente.\n\n' +
+  'Para llegar a nuestro salón, les recomendamos dirigirse primero hacia la Iglesia de Cebadilla.\n\n' +
+  'Usa Waze para llegar a Iglesia de Cebadilla, C/ Cebadilla, Piedades, Santa Ana: https://waze.com/ul/hd1u07yrx5\n\n' +
+  'Una vez allí, podrán continuar siguiendo la ubicación de AMARË Beauty Center en Waze o Google Maps: https://waze.com/ul/hd1u0knb3e\n\n' +
+  '📍 Les agradecemos su comprensión y paciencia. ¡Les esperamos con mucho cariño! ✨\n\n' +
+  'AMARË Beauty Center\nLa belleza nace del amor por servir. 🤍';
 var PLANTILLAS_WHATSAPP = {
+  // ---- Cambio temporal de ruta (texto del cliente, 11-dic-2026)
+  confirmacion_reserva_ruta: {
+    texto: 'Hola, esperamos que te encuentres muy bien.\n\nEn Amarë hemos reservado un espacio especial para ti.\n\n' +
+      '📌 {{1}}\n⏰ {{2}}\n📍 Servicio: {{3}}\n💲 Inversión: {{4}}\n\n' + AVISO_RUTA_,
+    ejemplo: ['Martes 3 de octubre', '9:00 a.m.', 'Nanoplastia', '₡40.000']
+  },
+  recordatorio_72h_ruta: {
+    texto: 'Buenas, esperamos que te encuentres muy bien.\n\nQueremos confirmar tu cita para dentro de 3 días. ¿Nos confirmas tu asistencia, por favor?\n\n' + AVISO_RUTA_,
+    ejemplo: []
+  },
+  recordatorio_24h_ruta: {
+    texto: 'Buenas, esperamos que te encuentres muy bien.\n\nQueremos confirmar tu cita para mañana a las {{1}}. ¿Nos confirmas tu asistencia, por favor?\n\n' + AVISO_RUTA_,
+    ejemplo: ['9:00 a.m.']
+  },
   // ---- Textos nuevos del cliente (16-oct-2026)
   confirmacion_reserva: {
     texto: 'Hola, esperamos que te encuentres muy bien.\n\nEn Amarë hemos reservado un espacio especial para ti.\n\n' +
@@ -1576,7 +1614,7 @@ function parametrosCorreo_(r) {
     deposito: Number(r.deposito) > 0 ? colones_(r.deposito) + ' (se descuenta del total)' : 'No requiere',
     comentarios: r.comentarios || '—',
     direccion: CONFIG.DIRECCION,
-    senales: CONFIG.SENALES,
+    senales: CONFIG.SENALES + (rutaTemporal_() ? ' ' + rutaTemporal_() : ''),
     waze: CONFIG.WAZE,
     maps: CONFIG.MAPS,
     whatsapp: CONFIG.WHATSAPP,
@@ -1590,7 +1628,7 @@ function parametrosCorreo_(r) {
       '&text=' + encodeURIComponent(r.servicio + ' · Amarë Beauty Center') +
       '&dates=' + fmt(fechaHora_(r.fecha_cita, r.hora_inicio)) + '/' + fmt(fechaHora_(r.fecha_cita, r.hora_fin)) +
       '&location=' + encodeURIComponent(CONFIG.DIRECCION) +
-      '&details=' + encodeURIComponent('Su cita en Amarë Beauty Center. ' + CONFIG.SENALES);
+      '&details=' + encodeURIComponent('Su cita en Amarë Beauty Center. ' + p.senales);
   }
   return p;
 }
